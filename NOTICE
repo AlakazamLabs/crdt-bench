@@ -1,0 +1,46 @@
+crdt-bench
+Copyright (c) 2026 Alakazam Labs
+
+This repository is licensed under either of the MIT licence (LICENSE-MIT) or the Apache
+License, Version 2.0 (LICENSE-APACHE), at your option.
+
+It credits the following work. None of it is stored in this repository.
+
+The editing trace
+-----------------
+"automerge-paper": the keystroke editing history of the paper "A Conflict-Free Replicated
+JSON Datatype" by Martin Kleppmann and Alastair R. Beresford, published by Martin Kleppmann
+in the automerge-perf repository (https://github.com/automerge/automerge-perf) under the
+Creative Commons Attribution 4.0 International licence (CC BY 4.0,
+https://creativecommons.org/licenses/by/4.0/). It is used unchanged. It is fetched by
+tools/fetch_trace.sh at one pinned commit of that repository,
+da212e984c777d31ee7d888f82637288aa4c61d3, and checked against a pinned sha256; it is not
+stored here.
+
+The synthetic workloads
+-----------------------
+The single-author text workloads follow the shapes of the crdt-benchmarks suite
+(https://github.com/dmonad/crdt-benchmarks, its "B1: No conflicts" set), licensed under the
+MIT licence, whose copyright line upstream reads:
+
+    Copyright (c) 2019 Kevin Jahns <kevin.jahns@protonmail.com>.
+
+(from https://github.com/dmonad/crdt-benchmarks/blob/796f70250c8c003dfb3a50369d0b2733a760e54d/LICENSE).
+They are generated in code here (harness/src/workload.rs), written from the suite's
+description; no file of that suite is copied.
+
+Dependencies
+------------
+The benchmark builds against these libraries from crates.io, each pinned to one exact version
+in harness/Cargo.toml and used under its own licence (with their own dependencies, under
+theirs; see deny.toml):
+
+    yrs            MIT
+    automerge      MIT
+    loro           MIT
+    diamond-types  ISC
+    kessel-crdt    MIT OR Apache-2.0
+
+Three dependencies of the compared libraries are licensed under MPL-2.0: imbl and
+imbl-sized-chunks (dependencies of loro) and smartstring (a dependency of diamond-types).
+They are fetched unmodified from crates.io at build time; no MPL files are in this repository.

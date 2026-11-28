@@ -1,0 +1,6 @@
+# The Rust toolchain every build here uses (rustup reads this file). yrs 0.28.1 needs a recent
+# compiler; tools/step2.sh needs rustfmt and clippy.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

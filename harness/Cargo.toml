@@ -1,0 +1,23 @@
+[package]
+name = "crdt-text-bench"
+edition.workspace = true
+publish.workspace = true
+version.workspace = true
+license.workspace = true
+
+# Every library is pinned to one exact published version. The table names each.
+[dependencies]
+yrs = "=0.28.1"
+automerge = "=0.12.0"
+loro = "=1.18.0"
+diamond-types = "=1.0.0"
+kessel-crdt = "=0.0.1"
+# `unstable-multi-writer` (through `kessel-multi` below): the two-author cells' exchange calls and
+# the low-level row's multi-writer mode are behind it (off by default in the library).
+
+[features]
+default = ["kessel-multi"]
+# On (the default): both kessel rows, with kessel-crdt's `unstable-multi-writer`. Off
+# (`--no-default-features`): the provisional row only, built without that feature, to check
+# that the feature changes nothing the provisional row runs.
+kessel-multi = ["kessel-crdt/unstable-multi-writer"]
