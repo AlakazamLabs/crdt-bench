@@ -383,17 +383,18 @@ pub fn exchanging<T: TextCrdt>(name: &str, edits: usize) -> Result<Vec<Row>, Str
 /// difference from the heap just before, so the workload and the saved bytes are not counted.
 /// The `_doc_` rows leave out what the adapter holds for the host ([`TextCrdt::host_held`]);
 /// for a library that keeps its history in the document the two are equal.
+///
+/// Every figure is read before the harness allocates anything of its own: the rows are built
+/// only at the end, so the row list's own buffer is in none of them.
 pub fn memory<T: TextCrdt>(name: &str, edits: usize, heap: &dyn Heap) -> Result<Vec<Row>, String> {
     let (unit_ops, _) = checked::<T>(name, edits)?;
-    let mut rows: Vec<Row> = Vec::new();
 
     let before = heap.live();
     heap.reset_peak();
     let mut doc: T = replay(&unit_ops);
-    rows.push(("replay_peak_bytes", heap.peak().saturating_sub(before) as u128));
-    let live = heap.live().saturating_sub(before);
-    rows.push(("replay_live_bytes", live as u128));
-    rows.push(("replay_live_doc_bytes", live.saturating_sub(doc.host_held().heap) as u128));
+    let replay_peak = heap.peak().saturating_sub(before);
+    let replay_live = heap.live().saturating_sub(before);
+    let replay_live_doc = replay_live.saturating_sub(doc.host_held().heap);
 
     let saved = doc.save();
     drop(doc);
@@ -401,13 +402,20 @@ pub fn memory<T: TextCrdt>(name: &str, edits: usize, heap: &dyn Heap) -> Result<
     heap.reset_peak();
     let opened = T::load(&saved);
     let read = opened.text();
-    rows.push(("open_peak_bytes", heap.peak().saturating_sub(before) as u128));
+    let open_peak = heap.peak().saturating_sub(before);
     drop(read);
-    let live = heap.live().saturating_sub(before);
-    rows.push(("open_live_bytes", live as u128));
-    rows.push(("open_live_doc_bytes", live.saturating_sub(opened.host_held().heap) as u128));
+    let open_live = heap.live().saturating_sub(before);
+    let open_live_doc = open_live.saturating_sub(opened.host_held().heap);
     drop(opened);
-    Ok(rows)
+
+    Ok(vec![
+        ("replay_peak_bytes", replay_peak as u128),
+        ("replay_live_bytes", replay_live as u128),
+        ("replay_live_doc_bytes", replay_live_doc as u128),
+        ("open_peak_bytes", open_peak as u128),
+        ("open_live_bytes", open_live as u128),
+        ("open_live_doc_bytes", open_live_doc as u128),
+    ])
 }
 
 #[cfg(test)]
