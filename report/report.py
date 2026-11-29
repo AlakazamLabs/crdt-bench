@@ -57,6 +57,10 @@ SEVERAL = [
     ("Saved size", "saved_with_records", SIZE, "document and its change records"),
     ("Extra: saved size, document alone", "saved_bytes", SIZE, ""),
 ]
+# a several-author cell with no "exchanges" row (each author makes all their edits, then one
+# merge at the end): the same rows, with the edits and the exchange labelled as they ran
+MERGED_ONCE_NOTES = {"local_apply_ns": "all of them, before the one exchange", "merge_ns": "once, after all edits"}
+MERGED_ONCE = [(name, metric, unit, MERGED_ONCE_NOTES.get(metric, note)) for name, metric, unit, note in SEVERAL]
 
 
 def read_machine(path):
@@ -226,8 +230,10 @@ def page(run_dir, cells, order, versions, verdicts, machine, valid):
             notrun.add((lib, workload, int(edits)))
     for workload, edits in keys:
         several = any("merge_ns" in cells.get((workload, edits, lib), {}) for lib in order)
+        exchanging = any("exchanges" in cells.get((workload, edits, lib), {}) for lib in order)
+        layout = (SEVERAL if exchanging else MERGED_ONCE) if several else SINGLE
         size = "the whole trace" if workload == "automerge-paper" else f"{edits:,} edits"
-        parts.append(table(f"{workload}, {size}", cells, (workload, edits), order, SEVERAL if several else SINGLE, notrun))
+        parts.append(table(f"{workload}, {size}", cells, (workload, edits), order, layout, notrun))
     libs = "".join(f"<li>{html.escape(lib)} {html.escape(versions[lib])}</li>" for lib in order)
     described = run_dir / "libraries.tsv"
     if described.exists():
@@ -272,8 +278,11 @@ single-author workloads all libraries therefore ended byte-equal. On the several
 concurrent insertions differently and all be correct, so each is checked on its own. Two authors exchange every 100
 edits each; in every round each author's document must hold exactly what that author's edits make of the shared text,
 both documents must agree after the exchange, and the final text must hold exactly the characters typed and not
-deleted. The cell named offline-two-random-words is a different case, two long offline branches merged once at the
-end, and is not everyday collaboration.</p>
+deleted. Two several-author workloads are the exception and exchange once, after all edits: two-insert-string (one
+paste each) and offline-two-random-words. There each author's document must hold exactly that author's own text
+before the exchange, and after it both documents must agree and hold exactly the characters of the authors' own
+texts, each author's in that author's own order. The cell named offline-two-random-words is a different case, two
+long offline branches merged once at the end, and is not everyday collaboration.</p>
 <p>Each figure is the median of the measured rounds, with the lowest and highest beside it. The replay, the save and
 the open are each timed over about one second: a step that takes less is run several times within its process and
 its figure is the mean of those passes. How many passes is settled once per cell, in the warm-up round, which repeats
