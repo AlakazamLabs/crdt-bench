@@ -38,7 +38,8 @@ mkdir -p "$out"
 t0=$(date +%s)
 LARGE=${1:-} sh tools/run_matrix.sh "$out" 9 "${SIZES:-6000 60000}" "$core"; a=$?
 echo "=== matrix wall: $(( $(date +%s) - t0 )) s"
-python3 -I report/report.py "$out"; b=$?
+# the CPU settings a valid run needs, checked at the start and at the end (README, "The machine")
+python3 -I report/report.py "$out" --expect governor=performance turbo_off=1 smt_active=0; b=$?
 echo "--- machine at the start"; grep -v '^$' "$out/machine-start.txt"
 echo "--- machine at the end"; grep -v '^$' "$out/machine-end.txt"
 echo "=== run: matrix exit $a, report exit $b"

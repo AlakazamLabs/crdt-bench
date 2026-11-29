@@ -270,16 +270,19 @@ a valid run, since the idle check below needs at least one other CPU.
 - no thermal throttling was counted during the run;
 - for every row, the cell run twice per round agrees with itself: the medians of `N` and `Na`
   are within 2% of each other, and every single round within 5%;
-- every `--expect` setting (below) matches the machine at the start and at the end.
+- every `--expect` setting matches the machine at the start and at the end. `tools/run.sh`
+  passes three: `governor=performance`, `turbo_off=1` and `smt_active=0`.
 
-If you can, also fix the CPU frequency (a `performance` governor, turbo off; setting these
-usually needs root). `tools/machine.sh` prints 16 facts about the machine at the start and the
+So the full run needs the CPU frequency fixed (a `performance` governor, turbo off) and SMT
+(hyper-threading) off; setting these usually needs root. `turbo_off` is read from
+`/sys/devices/system/cpu/intel_pstate/no_turbo`, so a machine without that file reads
+`unreadable` there and cannot give a valid run. `tools/machine.sh` prints 16 facts about the machine at the start and the
 end: the CPU model, threads and cores, SHA extensions (hardware hashing, which kessel-crdt's
 dependency sha2 uses when the CPU has it), kernel, libc, memory, swap in use, governor, turbo,
 SMT, load, CPU tick counts, the pinned CPU, the throttle count and the Rust version. It prints no
-host name or address. To require a setting, rerun the report with it: `python3 -I
-report/report.py out/run --expect governor=performance` (any `key=value` that `machine.sh`
-prints).
+host name or address. To check other settings, rerun the report with them: `python3 -I
+report/report.py out/run --expect governor=performance turbo_off=1 smt_active=0` (any
+`key=value` that `machine.sh` prints).
 
 Times depend on the machine they ran on.
 
