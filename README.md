@@ -181,6 +181,12 @@ Each entry quotes or follows the library's own source at the pinned version.
 | diamond-types 1.0.0 | `oplog.encode(EncodeOptions::default())` | The default options are `ENCODE_FULL`: every operation (inserts and deletes, with their authors and parent versions) and the text of every insertion, compressed with LZ4, so the full editing history. Its option to store deleted text a second time is off. |
 | kessel-crdt 0.0.1 | a checkpoint (the library's `checkpoint_cut`) | The current text and the identity and order of every character, deleted ones included, without deleted text. The editing history is in the change records the host keeps, counted as above. |
 
+yrs's saved size can differ between rounds of the same cell: `Doc::new()` gives each document a
+random 53-bit client id, and the save writes that id as a variable-length integer (7 bits per
+byte) in every stored item's origin, so a smaller or larger id makes the save smaller or larger
+(yrs 0.28.1: `src/doc.rs` lines 556 to 558, `src/block.rs` lines 119 to 122 and 787 to 791,
+`src/updates/encoder.rs` lines 91 to 93).
+
 ## The correctness check
 
 Before any figure is taken, every row replays the workload and its text is compared with the
