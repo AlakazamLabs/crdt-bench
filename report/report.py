@@ -32,6 +32,9 @@ TIME = "ns"
 # a timed step's figure and the row that holds its pass count
 PASSES = {"apply_all_ns": "apply_all_repeats", "save_ns": "save_repeats", "open_read_edit_ns": "open_repeats"}
 SIZE = "bytes"
+# what a cell a row does not run prints: the words libraries.tsv ends that row's description
+# with (the harness's SINGLE_AUTHOR_ONLY; a harness test checks that the two agree)
+NOT_RUN = "single author only"
 # (title, metric, unit, note); "with records" figures are assembled below
 SINGLE = [
     ("Replay all edits", "apply_all_ns", TIME, ""),
@@ -204,7 +207,7 @@ def table(title, cells, key, order, layout, notrun=frozenset()):
             metrics = cells.get((workload, edits, lib), {})
             by_run = with_records(metrics) if metric == "saved_with_records" else metrics.get(metric, {})
             if (lib, workload, edits) in notrun:
-                tds.append("<td>not run (needs a sync layer)</td>")
+                tds.append(f"<td>not run ({html.escape(NOT_RUN)})</td>")
                 continue
             tds.append(f"<td>{figure(measured(by_run), unit)}{passes(metrics, metric)}</td>")
         label = html.escape(name) + (f"<br><small>{html.escape(note)}</small>" if note else "")

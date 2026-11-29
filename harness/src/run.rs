@@ -197,7 +197,7 @@ pub const NOT_APPLICABLE: &str = "NOT-APPLICABLE";
 /// author's own order (authors share no character, so this is an exact comparison).
 pub fn concurrent<T: TextCrdt>(name: &str, edits: usize) -> Result<Vec<Row>, String> {
     if !T::SEVERAL_AUTHORS {
-        return Err(format!("{NOT_APPLICABLE} {} runs single-author workloads only", T::NAME));
+        return Err(format!("{NOT_APPLICABLE} {}: {}", T::NAME, crate::SINGLE_AUTHOR_ONLY));
     }
     let authors = workload::generate_concurrent(name, edits).ok_or_else(|| format!("unknown workload {name}"))?;
     let converted: Vec<(Vec<UnitOp>, String)> = authors.iter().map(|ops| convert(ops, T::UNIT)).collect();
@@ -284,7 +284,7 @@ pub fn concurrent<T: TextCrdt>(name: &str, edits: usize) -> Result<Vec<Row>, Str
 /// end: the text holds exactly the characters the authors typed and did not delete.
 pub fn exchanging<T: TextCrdt>(name: &str, edits: usize) -> Result<Vec<Row>, String> {
     if !T::SEVERAL_AUTHORS {
-        return Err(format!("{NOT_APPLICABLE} {} runs single-author workloads only", T::NAME));
+        return Err(format!("{NOT_APPLICABLE} {}: {}", T::NAME, crate::SINGLE_AUTHOR_ONLY));
     }
     let mut typists = workload::typists(name).ok_or_else(|| format!("unknown workload {name}"))?;
     let each = (edits / typists.len()).max(1);

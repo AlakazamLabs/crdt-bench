@@ -70,7 +70,8 @@ cell() { # binary library workload edits run
   CRDT_BENCH_REPEATS="$reps" CRDT_BENCH_TRACE="$trace" $pin "$dir/$1" "$2" "$3" "$4" "$5" >> "$out/rows.csv"
   rc=$?
   # 3: this row does not run this workload (said in libraries.tsv); anything else is a failure
-  [ "$rc" = 3 ] && printf '%s\t%s\t%s\n' "$2" "$3" "$4" >> "$out/notrun.tsv"
+  # notrun.tsv lists each such cell once, not once per round
+  [ "$rc" = 3 ] && ! grep -qxF "$(printf '%s\t%s\t%s' "$2" "$3" "$4")" "$out/notrun.tsv" && printf '%s\t%s\t%s\n' "$2" "$3" "$4" >> "$out/notrun.tsv"
   [ "$rc" = 0 ] || [ "$rc" = 3 ] || { failed=$((failed + 1)); echo "run_matrix: FAILED $1 $2 $3 $4 run $5" >&2; }
 }
 round=0

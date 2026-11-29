@@ -240,7 +240,8 @@ edits, and writes to `out/run/`:
   row, `random-edits` at the first size, runs a second time, labelled `Na`, "again", beside its
   first run `N`, to check that the machine agrees with itself);
 - `libraries.tsv` (each row's version, settings and what it keeps), `notrun.tsv` (cells a row
-  does not run), `machine-start.txt` and `machine-end.txt`;
+  does not run, each once; the report prints them as "not run (single author only)", the
+  words that row's description ends with), `machine-start.txt` and `machine-end.txt`;
 - `results.html`, the report, from `report/report.py`. It prints whether the run is valid, and
   an invalid run's page says so at the top.
 

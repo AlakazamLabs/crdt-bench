@@ -10,6 +10,11 @@ pub mod run;
 pub mod trace;
 pub mod workload;
 
+/// The one reason text for a cell a row does not run: the end of that row's description in
+/// `libraries.tsv`, the cell's exit-3 message, and the report's "not run" cells (report.py's
+/// `NOT_RUN`) all say these words.
+pub const SINGLE_AUTHOR_ONLY: &str = "single author only";
+
 /// The unit a library's text API counts positions in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unit {
@@ -35,7 +40,8 @@ pub trait TextCrdt: Sized {
     /// What a document of this row keeps (history, deleted text), in neutral words taken from
     /// the library's own documentation. Printed beside its memory and size figures.
     const RETAINS: &'static str;
-    /// Whether this row runs the several-author workloads.
+    /// Whether this row runs the several-author workloads. A row that does not ends its
+    /// [`CONFIG`](TextCrdt::CONFIG) with `; ` and [`SINGLE_AUTHOR_ONLY`].
     const SEVERAL_AUTHORS: bool = true;
 
     /// An empty document.

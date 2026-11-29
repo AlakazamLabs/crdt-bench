@@ -55,6 +55,37 @@ mod tests {
         }
     }
 
+    /// A row that runs single-author workloads only says so at the end of its description,
+    /// in the words its skipped cells print, and report.py prints the same words; no other row
+    /// uses them.
+    #[test]
+    fn one_reason_text_for_cells_not_run() {
+        struct Says;
+        impl super::ForLibrary for Says {
+            type Out = (bool, bool, bool);
+            fn with<T: TextCrdt>(self) -> (bool, bool, bool) {
+                let words = crate::SINGLE_AUTHOR_ONLY;
+                (T::SEVERAL_AUTHORS, T::CONFIG.ends_with(&format!("; {words}")), T::CONFIG.contains(words))
+            }
+        }
+        let mut single = 0;
+        for name in super::LIBRARIES {
+            let (several, ends, anywhere) = super::with_library(name, Says).expect("a known row");
+            if several {
+                assert!(!anywhere, "{name} runs several authors but its description says it does not");
+            } else {
+                assert!(ends, "{name} runs one author only but its description does not end with the reason text");
+                single += 1;
+            }
+        }
+        assert!(single > 0, "no row runs one author only, so nothing was checked");
+        let report = include_str!("../../../report/report.py");
+        assert!(
+            report.contains(&format!("NOT_RUN = \"{}\"", crate::SINGLE_AUTHOR_ONLY)),
+            "report.py's NOT_RUN differs"
+        );
+    }
+
     #[cfg(feature = "kessel-multi")]
     #[test]
     fn kessel_ends_equal() {
