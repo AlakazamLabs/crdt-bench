@@ -1,6 +1,7 @@
 #!/bin/sh
 # Step 2: the harness builds, its own tests pass (the reference text, the workloads, and the
-# premise for each linked library on every workload), and a small matrix of cells runs.
+# premise for each linked library on every workload), the report's number format passes its
+# selftest, and a small matrix of cells runs.
 # Run from the repository root. The last line is the overall verdict.
 set -u
 [ -f Cargo.toml ] && [ -f harness/Cargo.toml ] || { echo "=== step2: FAIL (run from the repository root)"; exit 3; }
@@ -13,6 +14,7 @@ echo "=== clippy"
 if cargo clippy --release --all-targets --locked -- -D warnings; then echo "=== clippy: ok"; else echo "=== clippy: FAIL"; fail=1; fi
 echo "=== tests"
 if cargo test --release --locked 2>&1; then echo "=== tests: ok"; else echo "=== tests: FAIL"; fail=1; fi
+if python3 -I report/report_selftest.py; then :; else fail=1; fi
 echo "=== cells (time and size on the system allocator, then memory on the counting one)"
 dir="${CARGO_TARGET_DIR:-target}/release"
 cells=0; premise=0; other=0; skipped=0; want=80

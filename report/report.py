@@ -94,15 +94,20 @@ def with_records(metrics):
 
 
 def show(value, unit):
-    if unit == TIME:
-        for size, name in ((1e9, "s"), (1e6, "ms"), (1e3, "µs")):
-            if value >= size:
-                return f"{value / size:.3g} {name}"
-        return f"{value:.0f} ns"
-    for size, name in ((1 << 20, "MiB"), (1 << 10, "KiB")):
-        if value >= size:
-            return f"{value / size:.3g} {name}"
-    return f"{value:.0f} B"
+    """A figure in the largest unit it reaches, to three significant figures, never in exponent
+    form. A value that rounds to 1000 of its unit is shown in the next unit up (999.7 µs is
+    "1 ms", 1023.9 KiB is "1 MiB"); in the largest unit, 1000 or more is shown whole."""
+    units = ((1e9, "s"), (1e6, "ms"), (1e3, "µs"), (1, "ns")) if unit == TIME else ((1 << 20, "MiB"), (1 << 10, "KiB"), (1, "B"))
+    i = next((i for i, (size, _) in enumerate(units) if value >= size), len(units) - 1)
+    size, name = units[i]
+    text = f"{value / size:.3g}"
+    if float(text) >= 1000:
+        if i == 0:
+            text = f"{value / size:.0f}"
+        else:
+            size, name = units[i - 1]
+            text = f"{value / size:.3g}"
+    return f"{text} {name}"
 
 
 def figure(values, unit):
