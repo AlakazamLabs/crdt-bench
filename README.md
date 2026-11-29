@@ -224,8 +224,9 @@ run these checks itself: run them first, and run it only once all three pass.
 sh tools/run.sh [--warm] [LARGE]
 ```
 
-It deletes `target-job/` and builds from nothing into it, fetches the trace (into a temporary
-folder, removed at the end), runs one warm-up round and nine measured rounds at 6,000 and 60,000
+It deletes `target-job/` and builds from nothing into it, as a step of its own. Then it fetches
+the trace (into a temporary folder, removed at the end), waits for a quiet machine (see "The
+machine"), runs one warm-up round and nine measured rounds at 6,000 and 60,000
 edits, and writes to `out/run/`:
 
 - `rows.csv`: every figure line of the run, as `library,version,workload,edits,run,metric,value`
@@ -262,8 +263,20 @@ Every cell is pinned to one CPU: the last one in the list of CPUs the run's proc
 `taskset -c 2-7 sh tools/run.sh` the cells run on CPU 7. A machine with only one CPU cannot give
 a valid run, since the idle check below needs at least one other CPU.
 
+Before the first cell, `tools/settle.sh` waits until the machine is quiet, so that the build
+(or anything else that ran just before) does not carry into the timed cells. Quiet means
+either the 1-minute load average is below 0.5, or all CPUs together were busy for at most 2% of
+the last 60 s (from the kernel's tick counts; a load average falls slowly, the ticks show an
+idle machine at once). It checks every 5 s and prints each reading as it waits. It waits at most
+10 minutes; set `SETTLE_MAX_S` (seconds) to change that. If the machine is still not quiet then,
+the run ends there, before any cell, and is invalid: it says `machine not quiet: load X after
+Y s`. `--warm` waits the same way, so a quick try also shows whether the machine is quiet enough;
+on a busy machine give it a short `SETTLE_MAX_S`. What it saw, the load at the start among it, is
+written into `machine-start.txt` (`settle_*` lines).
+
 `report/report.py` marks a run valid only if all of these hold:
 
+- the machine was quiet when timing started, by the rule above, from the `settle_*` lines;
 - the other CPUs (every CPU of the machine other than the pinned one, as `/proc/stat` lists
   them, whether or not the run may use them, taken together) were busy for at most 2% of the
   run, from the kernel's tick counts at the start and the end;

@@ -3,7 +3,8 @@
 #   sh tools/run_matrix.sh OUT_DIR [RUNS] [SIZES] [CORE]
 # OUT_DIR gets rows.csv (library,version,workload,edits,run,metric,value), libraries.tsv,
 # notrun.tsv (library, workload, edits of each cell a row does not run), machine-start.txt
-# and machine-end.txt. RUNS measured rounds (default 9) follow one warm-up round, which is
+# and machine-end.txt. Before the first cell it waits for a quiet machine (tools/settle.sh)
+# and writes what it saw into machine-start.txt. RUNS measured rounds (default 9) follow one warm-up round, which is
 # written with run "warm" and never reported. SIZES is a quoted list of edit counts (default
 # "6000 60000"). CORE pins every cell to one CPU with taskset, when given. LARGE (env), when set,
 # is one more size for the two sequential workloads only (append, insert-string). ONLY (env),
@@ -45,7 +46,18 @@ count=$(echo "$libs" | wc -w)
 # the trace goes to a temporary folder of its own, removed at the end
 tdir=$(mktemp -d)
 trace=$(sh tools/fetch_trace.sh "$tdir") || { rm -rf "$tdir"; echo "run_matrix: the trace was not fetched or its sha256 differs" >&2; exit 3; }
-sh tools/machine.sh "$core" > "$out/machine-start.txt"
+# wait for a quiet machine (tools/settle.sh), then read it: the start file holds both.
+# Not quiet within SETTLE_MAX_S: stop here, before any cell (exit 4, the run is invalid).
+sh tools/settle.sh > "$out/machine-start.txt"; quiet=$?
+sh tools/machine.sh "$core" >> "$out/machine-start.txt"
+grep '^settle_' "$out/machine-start.txt" | paste -sd' ' | sed 's/^/run_matrix: /' >&2
+case "$quiet" in
+  0) ;;
+  4) rm -rf "$tdir"
+     echo "=== run_matrix: INVALID, machine not quiet: load $(sed -n 's/^settle_load_1min=//p' "$out/machine-start.txt") after $(sed -n 's/^settle_waited_s=//p' "$out/machine-start.txt") s; no cell was run" >&2
+     exit 4 ;;
+  *) rm -rf "$tdir"; echo "run_matrix: tools/settle.sh failed (exit $quiet)" >&2; exit 2 ;;
+esac
 "$dir/bench" describe > "$out/libraries.tsv"
 : > "$out/notrun.tsv"
 echo "library,version,workload,edits,run,metric,value" > "$out/rows.csv"

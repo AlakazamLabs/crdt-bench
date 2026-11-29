@@ -24,6 +24,12 @@ else
 fi
 [ -f Cargo.toml ] && [ -f harness/Cargo.toml ] || { echo "=== run: FAIL (run from the repository root)"; exit 3; }
 [ "$warm" = 1 ] || rm -rf "$CARGO_TARGET_DIR"
+# Step 1, the build, on its own. Step 2, tools/run_matrix.sh, first waits for a quiet machine
+# (tools/settle.sh: the 1-minute load below 0.5, or 60 s of idle CPU ticks), so the build's
+# load is not carried into the timed cells; the load it starts at is part of the verdict.
+# It prints each reading as it waits and waits at most SETTLE_MAX_S seconds (default 600);
+# then the run ends here, INVALID, before any cell. --warm waits the same way.
+echo "=== run: step 1, build"
 cargo fetch --locked || exit 1
 cargo build --release --locked --bins || { echo "=== run: FAIL (build)"; exit 1; }
 core=$(python3 -I -c "
@@ -35,9 +41,16 @@ for line in open('/proc/self/status'):
 echo "=== run: cells pinned to CPU ${core:-none}"
 out=out/run
 mkdir -p "$out"
+echo "=== run: step 2, wait for a quiet machine, then the cells"
 t0=$(date +%s)
 LARGE=${1:-} sh tools/run_matrix.sh "$out" 9 "${SIZES:-6000 60000}" "$core"; a=$?
 echo "=== matrix wall: $(( $(date +%s) - t0 )) s"
+# 4: the machine did not get quiet within SETTLE_MAX_S, and no cell ran (tools/settle.sh)
+if [ "$a" = 4 ]; then
+  echo "--- machine at the start"; grep -v '^$' "$out/machine-start.txt"
+  echo "=== run: INVALID: machine not quiet: load $(sed -n 's/^settle_load_1min=//p' "$out/machine-start.txt") after $(sed -n 's/^settle_waited_s=//p' "$out/machine-start.txt") s (at most $(sed -n 's/^settle_max_s=//p' "$out/machine-start.txt") s)"
+  exit 4
+fi
 # the CPU settings a valid run needs, checked at the start and at the end (README, "The machine")
 python3 -I report/report.py "$out" --expect governor=performance turbo_off=1 smt_active=0; b=$?
 echo "--- machine at the start"; grep -v '^$' "$out/machine-start.txt"

@@ -7,7 +7,9 @@ script prints one verdict line per check and writes RUN_DIR/results.html, a stat
 from the rows alone: the method, the tables, the machine line, and links to the raw files.
 
 A run is VALID only if: every --expect setting matches the machine's own readings at the
-start and at the end; the CPUs the cells did not run on were busy for at most 2% of the run
+start and at the end; the machine was quiet when timing started (its 1-minute load below
+0.5, or all its CPUs busy for at most 2% of the 60 s before, as tools/settle.sh recorded in
+machine-start.txt); the CPUs the cells did not run on were busy for at most 2% of the run
 (from the kernel's own tick counts, read at the start and at the end); no thermal throttling was counted during it; and for every library the cell measured twice per
 round agrees with itself within 2% on its median and within 5% in every single round. An invalid run
 still gets a page, marked invalid at the top, so nobody mistakes it for a result.
@@ -22,6 +24,10 @@ from pathlib import Path
 AGREE = 0.02
 AGREE_ROUND = 0.05
 OTHER_BUSY = 0.02
+# quiet at the start (tools/settle.sh waits for the same): the 1-minute load below this, or
+# all CPUs busy for at most START_BUSY of the 60 s before timing starts
+START_LOAD = 0.5
+START_BUSY = 0.02
 TIME = "ns"
 # a timed step's figure and the row that holds its pass count
 PASSES = {"apply_all_ns": "apply_all_repeats", "save_ns": "save_repeats", "open_read_edit_ns": "open_repeats"}
@@ -126,6 +132,25 @@ def other_busy(start, end):
     return busy / total <= OTHER_BUSY, f"{len(others)} CPUs busy for {100 * busy / total:.2f}% of the run (limit {100 * OTHER_BUSY:.0f}%); cells pinned to CPU {pinned}"
 
 
+def quiet_start(start):
+    """(ok, detail): whether the machine was quiet when timing started, from the start file."""
+    def number(key):
+        try:
+            return float(start.get(key, ""))
+        except ValueError:
+            return None
+
+    load, busy, waited = number("settle_load_1min"), number("settle_idle_busy_pct"), start.get("settle_waited_s")
+    if load is None and busy is None:
+        return False, "not measured in this run"
+    by_load = load is not None and load < START_LOAD
+    by_ticks = busy is not None and busy <= 100 * START_BUSY
+    seen = f"1-minute load {start.get('settle_load_1min')} (limit below {START_LOAD})"
+    if busy is not None:
+        seen += f", all CPUs busy for {busy:.2f}% of the 60 s before (limit {100 * START_BUSY:.0f}%)"
+    return by_load or by_ticks, f"{seen}; waited {waited} s"
+
+
 def checks(run_dir, cells, order, expect):
     """[(name, ok, detail)]"""
     start = read_machine(run_dir / "machine-start.txt")
@@ -134,6 +159,7 @@ def checks(run_dir, cells, order, expect):
     for key, want in expect.items():
         got = (start.get(key), end.get(key))
         out.append((f"setting {key}", got == (want, want), f"wanted {want}, read {got[0]} at the start and {got[1]} at the end"))
+    out.append(("machine quiet when timing started",) + quiet_start(start))
     out.append(("other CPUs idle during the run",) + other_busy(start, end))
     throttled = int(end.get("throttle_count", 0) or 0) - int(start.get("throttle_count", 0) or 0)
     out.append(("no thermal throttling", throttled == 0, f"{throttled} events counted during the run"))
@@ -209,7 +235,7 @@ def page(run_dir, cells, order, versions, verdicts, machine, valid):
     else:
         libs = f"<ul>{libs}</ul>"
     checks_html = "".join(f"<li>{'passed' if ok else '<b>FAILED</b>'}: {html.escape(name)} ({html.escape(detail)})</li>" for name, ok, detail in verdicts)
-    machine_line = ", ".join(f"{html.escape(k)} {html.escape(v)}" for k, v in machine.items() if k not in ("load_1min", "throttle_count", "cpu_ticks", "pinned_cpu"))
+    machine_line = ", ".join(f"{html.escape(k)} {html.escape(v)}" for k, v in machine.items() if k not in ("load_1min", "throttle_count", "cpu_ticks", "pinned_cpu") and not k.startswith("settle_"))
     banner = "" if valid else '<p class="bad"><b>This run is NOT VALID and is not a result.</b> At least one check below failed.</p>'
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
