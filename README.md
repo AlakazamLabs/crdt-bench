@@ -207,8 +207,8 @@ Every command below runs from the repository root.
 - **Python 3.11 or later** (`tools/licences.py` uses `tomllib`), **curl**, **sha256sum**
   (coreutils) and **taskset** (util-linux).
 - Network access to crates.io and to raw.githubusercontent.com (for the trace).
-- Run time, memory and disk for a full run: not measured yet; given with the first published
-  results.
+- Run time, memory and disk for a full run: given with the first published results, from
+  that run.
 
 ### Checks, then a small run
 
