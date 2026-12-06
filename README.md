@@ -113,6 +113,8 @@ The rows, how each is used, and what its document keeps (each row's own words ar
 | `kessel-crdt` | low-level API, default settings, with its multi-writer mode turned on (below); nothing is compacted; one change per edit | full history: every change in the document, and every change record kept for the host |
 | `kessel-crdt-provisional` | a second kessel-crdt row using its compacting single-replica mode (the library's default settings, no optional features); one change per edit, and after every min(200, max(100, n/30)) edits (n: edits so far) the adapter compacts the document | the text, the deleted text and the changes since its latest compaction (at most 200); nothing from before it |
 
+> Correction to the `kessel-crdt-provisional` row: it was first described as built with default settings and no optional features. The harness turned on kessel-crdt's optional unstable-multi-writer feature for every build, so this row's binary had that feature compiled in. The row uses the default single-writer configuration. Its only use of the feature is one setting that writes that same default, and it never runs the multi-writer exchange code. A rerun of this row built without the feature is pending; this note will give its result.
+
 The difference for kessel-crdt: the calls that exchange edits between two documents, which the
 two-author workloads need, are behind an optional feature, `unstable-multi-writer`, off by
 default. The `kessel-crdt` row turns that feature on, and with it the library's multi-writer
